@@ -104,7 +104,14 @@ app.use((req, res) => {
 
 ensureDatabaseSeeded()
   .then((r) => console.log("Database seed check:", JSON.stringify(r)))
-  .catch((err) => console.error("Database seed check failed (serving sample fallback):", err.message))
+  .catch((err) => {
+    let target = "unparseable DATABASE_URL";
+    try {
+      const u = new URL(process.env.DATABASE_URL);
+      target = `host=${u.hostname} user=${decodeURIComponent(u.username)} db=${u.pathname.slice(1)} passwordLength=${decodeURIComponent(u.password).length}`;
+    } catch { /* keep default */ }
+    console.error(`Database seed check failed (serving sample fallback): ${err.message} [${target}]`);
+  })
   .finally(() => {
     app.listen(PORT, () => {
       console.log(`BI Dashboard API listening on port ${PORT}`);
