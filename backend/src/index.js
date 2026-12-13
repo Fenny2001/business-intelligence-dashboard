@@ -4,6 +4,7 @@ import cors from "cors";
 import { getSalesRows, usingDatabase } from "./db.js";
 import { filterRows, computeKpis, monthlyTrend, groupBy, topProducts } from "./analytics.js";
 import { REGIONS_LIST, CATEGORIES_LIST } from "./sampleData.js";
+import { runAgent } from "./agent.js";
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -13,10 +14,10 @@ app.use(express.json());
 
 app.get("/", (req, res) => {
   res.json({
-    name: "Business Intelligence Dashboard API",
+    name: "Business Intelligence Dashboard with AI Analyst Agent API",
     status: "ok",
     dataNote: "Sample/demo data only — not real company data.",
-    endpoints: ["/api/health", "/api/kpis", "/api/sales", "/api/products/top"],
+    endpoints: ["/api/health", "/api/kpis", "/api/sales", "/api/products/top", "POST /api/agent/chat"],
   });
 });
 
@@ -25,6 +26,9 @@ app.get("/api/health", (req, res) => {
     status: "ok",
     service: "business-intelligence-dashboard-api",
     database: usingDatabase() ? "configured (Neon Postgres)" : "not configured — serving in-memory sample data",
+    agent: process.env.LLM_API_KEY
+      ? `LLM tool-calling enabled (${process.env.LLM_MODEL || "gpt-4o-mini"})`
+      : "deterministic agent fallback (set LLM_API_KEY to enable LLM tool-calling)",
     timestamp: new Date().toISOString(),
   });
 });
@@ -70,6 +74,28 @@ app.get("/api/products/top", async (req, res) => {
     dataSource: source,
     isSampleData: true,
   });
+});
+
+// POST /api/agent/chat  { "message": "Which region is most profitable?" }
+// AI Analyst Agent: plans tool calls, executes them over the data layer,
+// and synthesizes a grounded answer. Uses an LLM tool-calling loop when
+// LLM_API_KEY is set; otherwise a deterministic agent fallback.
+app.post("/api/agent/chat", async (req, res) => {
+  const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+  if (!message) {
+    return res.status(400).json({ error: "Field 'message' is required and must be a non-empty string." });
+  }
+  if (message.length > 1000) {
+    return res.status(400).json({ error: "Message is too long (max 1000 characters)." });
+  }
+  try {
+    const { rows, source } = await getSalesRows();
+    const result = await runAgent(message, rows, source);
+    res.json({ ...result, isSampleData: true });
+  } catch (err) {
+    console.error("Agent chat failed:", err.message);
+    res.status(500).json({ error: "The AI Analyst Agent could not answer that question. Please try again." });
+  }
 });
 
 app.use((req, res) => {

@@ -15,6 +15,7 @@ import {
   Legend,
 } from "recharts";
 import KpiCard from "./components/KpiCard.jsx";
+import AgentChat from "./components/AgentChat.jsx";
 import { loadDashboard } from "./lib/api.js";
 
 const COLORS = ["#2563eb", "#0ea5e9", "#14b8a6", "#f59e0b", "#8b5cf6", "#ec4899"];
@@ -78,17 +79,37 @@ export default function App() {
     <div className="page">
       <header className="hero">
         <div>
-          <p className="eyebrow">Sales Analytics · Business Intelligence</p>
-          <h1>Business Intelligence Dashboard</h1>
+          <p className="eyebrow">Sales Analytics · Business Intelligence · AI Agent</p>
+          <h1>AI Business Intelligence Dashboard</h1>
           <p className="subtitle">
-            Revenue, profit, category and regional performance for 2025 — built with React,
-            Node/Express and Neon Postgres. Sample/demo data only.
+            For small and mid-size businesses that can't afford a full-time data analyst:
+            ask questions in plain English and get instant, data-backed answers — instead of
+            waiting days for reports or deciding on gut feeling. Built with React,
+            Node/Express, Neon Postgres and a tool-calling AI Analyst Agent. Sample/demo data only.
           </p>
         </div>
         <span className={`source-badge ${usingApi ? "live" : "sample"}`}>
           {loading ? "Loading…" : usingApi ? "Live API data" : "Sample data mode"}
         </span>
       </header>
+
+      <section className="problem-banner" aria-label="The problem and how this helps">
+        <div>
+          <h2>The problem</h2>
+          <p>
+            Managers collect sales data but wait days for analyst reports — so revenue drops,
+            unprofitable regions and demand shifts are spotted too late.
+          </p>
+        </div>
+        <div>
+          <h2>How it helps</h2>
+          <p>
+            <strong>Instant answers</strong> from the AI Analyst Agent,{" "}
+            <strong>early warnings</strong> from anomaly detection, and a{" "}
+            <strong>next-month forecast</strong> for planning stock and staffing.
+          </p>
+        </div>
+      </section>
 
       <section className="filters" aria-label="Dashboard filters">
         <label>
@@ -131,6 +152,10 @@ export default function App() {
         <KpiCard label="Orders" value={number(summary.totalOrders)} sublabel={`${number(summary.totalUnits)} units sold`} accent="#f59e0b" />
         <KpiCard label="Avg. Order Value" value={currency(summary.avgOrderValue)} sublabel="Revenue per order" accent="#8b5cf6" />
       </section>
+
+      <div className="agent-wrap">
+        <AgentChat />
+      </div>
 
       <main className="chart-grid">
         <section className="panel panel-wide">
@@ -246,7 +271,8 @@ export default function App() {
       <footer>
         <p>
           Built by <strong>Mihir Sanjeevan Peddi</strong> · React + Vite on Netlify · Node/Express
-          API on Render · Neon Postgres.
+          API on Render · Neon Postgres · AI Analyst Agent with tool calling (optional LLM,
+          deterministic fallback). Agent suggestions are informational only, not financial advice.
         </p>
         <p className="disclaimer">
           All figures shown are synthetic sample/demo data generated for this portfolio project.
