@@ -1,10 +1,19 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import { getSalesRows, usingDatabase, ensureDatabaseSeeded } from "./db.js";
+import { getSalesRows, usingDatabase, ensureDatabaseSeeded, findUserByEmail, createUser } from "./db.js";
 import { filterRows, computeKpis, monthlyTrend, groupBy, topProducts } from "./analytics.js";
 import { REGIONS_LIST, CATEGORIES_LIST } from "./sampleData.js";
 import { runAgent } from "./agent.js";
+import {
+  hashPassword,
+  verifyPassword,
+  signToken,
+  verifyToken,
+  validateSignup,
+  validateLogin,
+  publicUser,
+} from "./auth.js";
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -17,7 +26,16 @@ app.get("/", (req, res) => {
     name: "Business Intelligence Dashboard with AI Analyst Agent API",
     status: "ok",
     dataNote: "Sample/demo data only — not real company data.",
-    endpoints: ["/api/health", "/api/kpis", "/api/sales", "/api/products/top", "POST /api/agent/chat"],
+    endpoints: [
+      "/api/health",
+      "/api/kpis",
+      "/api/sales",
+      "/api/products/top",
+      "POST /api/agent/chat",
+      "POST /api/auth/signup",
+      "POST /api/auth/login",
+      "GET /api/auth/me",
+    ],
   });
 });
 
@@ -30,6 +48,61 @@ app.get("/api/health", (req, res) => {
       ? `LLM tool-calling enabled (${process.env.LLM_MODEL || "gpt-4o-mini"})`
       : "deterministic agent fallback (set LLM_API_KEY to enable LLM tool-calling)",
     timestamp: new Date().toISOString(),
+  });
+});
+
+/* ---------------- Auth ----------------
+ * POST /api/auth/signup { name, email, password } -> { token, user }
+ * POST /api/auth/login  { email, password }       -> { token, user }
+ * GET  /api/auth/me     Authorization: Bearer …   -> { user }
+ * Passwords are scrypt-hashed; tokens are HMAC-signed (see auth.js).
+ * Demo account: demo@businessiq.app / demo1234 (seeded, see README).
+ */
+
+app.post("/api/auth/signup", async (req, res) => {
+  const { name, email, password } = req.body || {};
+  const invalid = validateSignup({ name, email, password });
+  if (invalid) return res.status(400).json({ error: invalid });
+  try {
+    const existing = await findUserByEmail(email);
+    if (existing) {
+      return res.status(409).json({ error: "An account with this email already exists. Try logging in." });
+    }
+    const user = await createUser({ name, email, passwordHash: hashPassword(password) });
+    return res.status(201).json({ token: signToken(user), user: publicUser(user) });
+  } catch (err) {
+    if (err.code === "23505") {
+      return res.status(409).json({ error: "An account with this email already exists. Try logging in." });
+    }
+    console.error("Signup failed:", err.message);
+    return res.status(500).json({ error: "Could not create your account. Please try again." });
+  }
+});
+
+app.post("/api/auth/login", async (req, res) => {
+  const { email, password } = req.body || {};
+  const invalid = validateLogin({ email, password });
+  if (invalid) return res.status(400).json({ error: invalid });
+  try {
+    const user = await findUserByEmail(email);
+    // Generic error either way — never reveal which part was wrong.
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      return res.status(401).json({ error: "Invalid email or password." });
+    }
+    return res.json({ token: signToken(user), user: publicUser(user) });
+  } catch (err) {
+    console.error("Login failed:", err.message);
+    return res.status(500).json({ error: "Could not log you in. Please try again." });
+  }
+});
+
+app.get("/api/auth/me", (req, res) => {
+  const header = req.headers.authorization || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+  const claims = verifyToken(token);
+  if (!claims) return res.status(401).json({ error: "Not logged in or session expired." });
+  return res.json({
+    user: { id: claims.sub, name: claims.name, email: claims.email },
   });
 });
 

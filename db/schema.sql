@@ -16,3 +16,14 @@ CREATE TABLE IF NOT EXISTS sales (
 CREATE INDEX IF NOT EXISTS idx_sales_order_date ON sales (order_date);
 CREATE INDEX IF NOT EXISTS idx_sales_region     ON sales (region);
 CREATE INDEX IF NOT EXISTS idx_sales_category   ON sales (category);
+
+-- Auth users. password_hash is a scrypt hash (see backend/src/auth.js);
+-- plain passwords are never stored. Demo account is seeded on boot:
+-- demo@businessiq.app / demo1234 (clearly a public demo login).
+CREATE TABLE IF NOT EXISTS users (
+    id            SERIAL PRIMARY KEY,
+    name          VARCHAR(120) NOT NULL,
+    email         VARCHAR(255) NOT NULL UNIQUE,
+    password_hash TEXT         NOT NULL,
+    created_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
+);

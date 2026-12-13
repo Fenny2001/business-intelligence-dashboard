@@ -17,6 +17,10 @@ services:
       # Until it is set, the API serves bundled in-memory sample data.
       - key: DATABASE_URL
         sync: false
+      # Secret for signing auth (login) tokens. Set a long random value
+      # in the Render dashboard. Without it a dev fallback secret is used.
+      - key: AUTH_SECRET
+        sync: false
       # Optional: set LLM_API_KEY in the Render dashboard to enable the
       # LLM tool-calling mode of the AI Analyst Agent. Without it, the
       # agent uses its deterministic fallback and still answers fully.

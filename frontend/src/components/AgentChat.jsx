@@ -59,7 +59,8 @@ export default function AgentChat() {
   return (
     <section className="panel panel-wide agent-panel" aria-label="Ask the AI Analyst">
       <div className="panel-heading">
-        <h2>Ask the AI Analyst</h2>
+        <p className="panel-label">№ 06 — AI Analyst</p>
+        <h2>Ask the analyst</h2>
         <p>
           Instant answers instead of waiting days for a report. The agent plans which data
           tools to call, runs them, and answers only from the results — then suggests a next step.

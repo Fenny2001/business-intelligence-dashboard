@@ -29,6 +29,34 @@ A dashboard plus an **AI Analyst Agent** you can ask in plain English. The agent
 - Frontend (Netlify): https://business-intelligence-dashboard-1j2o.netlify.app/
 - Backend API (Render): https://business-intelligence-dashboard-api.onrender.com/ (health: `/api/health`)
 - Database: Neon Postgres (AWS US East), seeded automatically on first boot with the synthetic sample dataset
+- **Demo account:** `demo@businessiq.app` / `demo1234` — a public demo login (also one-click on the login page). Or create your own free account.
+
+## Product Experience
+
+The app is branded **BusinessIQ** with a dark, editorial "analyst's desk" identity
+(deep charcoal, warm amber, Fraunces serif display type, film grain, animated
+chart-line hero, marquee, scroll-reveal motion) — deliberately distinct from the
+light retail look of the companion RetailIQ project.
+
+- **Landing page** (`#/`) — explains the problem, what the product does, how the
+  agent works, sample questions with sample answers, stack, and honest
+  sample-data/pricing notes (free portfolio demo, not a paid SaaS).
+- **Sign up / Log in** (`#/signup`, `#/login`) — real accounts against the backend
+  (see Auth below), validation and error states, one-click demo account.
+- **Dashboard** (`#/app`, login required) — KPIs, filters, charts, top products,
+  and the AI Analyst chat, restyled to match; top bar shows your email + log out.
+
+## Auth
+
+- `POST /api/auth/signup` `{name, email, password}` → `{token, user}` (409 on duplicate email)
+- `POST /api/auth/login` `{email, password}` → `{token, user}` (generic 401 on bad credentials)
+- `GET /api/auth/me` with `Authorization: Bearer <token>` → `{user}`
+- Passwords are hashed with Node `crypto` **scrypt** + per-user salt; sessions are
+  HMAC-SHA256 signed tokens (7-day expiry). Set **`AUTH_SECRET`** in Render for
+  production; without it a dev fallback secret is used and a warning is logged.
+- Users live in the Neon `users` table (auto-created on boot, demo account seeded
+  insert-only). Without `DATABASE_URL`, an in-memory store (with the same demo
+  account) keeps local/demo auth working. Plain passwords are never stored or logged.
 
 ## Screenshots
 
@@ -38,8 +66,8 @@ _Screenshots to be added after deployment._
 
 ## Features
 
+- **Landing page + real auth** — public marketing page explaining the product, sign-up/log-in against the backend (scrypt-hashed passwords, signed tokens), one-click demo account, login-gated dashboard
 - **Ask the AI Analyst (agent chat)** — plain-English questions, suggested manager prompts, expandable "Agent steps" showing every tool call, and a practical suggested next action in each answer
-- **The problem / How it helps** banner framing the real-world use case in the UI
 
 - **KPI cards** — total revenue, total profit and margin, order count, units sold, and average order value
 - **Monthly sales trend chart** — revenue vs. profit across 12 months
