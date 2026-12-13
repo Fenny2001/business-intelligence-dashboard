@@ -1,7 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import { getSalesRows, usingDatabase } from "./db.js";
+import { getSalesRows, usingDatabase, ensureDatabaseSeeded } from "./db.js";
 import { filterRows, computeKpis, monthlyTrend, groupBy, topProducts } from "./analytics.js";
 import { REGIONS_LIST, CATEGORIES_LIST } from "./sampleData.js";
 import { runAgent } from "./agent.js";
@@ -102,11 +102,16 @@ app.use((req, res) => {
   res.status(404).json({ error: "Not found", path: req.path });
 });
 
-app.listen(PORT, () => {
-  console.log(`BI Dashboard API listening on port ${PORT}`);
-  console.log(
-    usingDatabase()
-      ? "DATABASE_URL set — reading from Neon Postgres (with sample fallback)."
-      : "DATABASE_URL not set — serving in-memory sample data."
-  );
-});
+ensureDatabaseSeeded()
+  .then((r) => console.log("Database seed check:", JSON.stringify(r)))
+  .catch((err) => console.error("Database seed check failed (serving sample fallback):", err.message))
+  .finally(() => {
+    app.listen(PORT, () => {
+      console.log(`BI Dashboard API listening on port ${PORT}`);
+      console.log(
+        usingDatabase()
+          ? "DATABASE_URL set — reading from Neon Postgres (with sample fallback)."
+          : "DATABASE_URL not set — serving in-memory sample data."
+      );
+    });
+  });

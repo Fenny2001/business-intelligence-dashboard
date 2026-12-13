@@ -26,9 +26,9 @@ A dashboard plus an **AI Analyst Agent** you can ask in plain English. The agent
 
 ## Live Demo
 
-- Frontend (Netlify): `<!-- TODO: add Netlify URL after deployment -->`
-- Backend API (Render): `<!-- TODO: add Render URL after deployment -->`
-- Database: Neon Postgres
+- Frontend (Netlify): https://business-intelligence-dashboard-1j2o.netlify.app/
+- Backend API (Render): https://business-intelligence-dashboard-api.onrender.com/ (health: `/api/health`)
+- Database: Neon Postgres (AWS US East), seeded automatically on first boot with the synthetic sample dataset
 
 ## Screenshots
 
