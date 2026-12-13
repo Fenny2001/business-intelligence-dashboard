@@ -1,0 +1,19 @@
+# Render Blueprint for the Express API.
+# Deploy via Render Dashboard -> New -> Blueprint, or create a Web Service
+# manually with root directory "backend".
+services:
+  - type: web
+    name: business-intelligence-dashboard-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      # Set this in the Render dashboard to your Neon connection string.
+      # Until it is set, the API serves bundled in-memory sample data.
+      - key: DATABASE_URL
+        sync: false

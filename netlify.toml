@@ -1,0 +1,13 @@
+# Netlify deployment for the React frontend.
+# In Netlify, set the environment variable:
+#   VITE_API_URL = https://<your-render-service>.onrender.com
+
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
